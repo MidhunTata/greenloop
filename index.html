@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GreenLoop</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1814;--side:#09110e;--card:#162620;--card2:#1b2f28;--line:#27423a;--ink:#e9f0ea;--mut:#8fa698;--acc:#e6a82e;--ok:#5cc596;--warn:#f08a72}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(160deg,#0b1511,#13261e 60%,#0e1814) fixed;color:var(--ink)}
+[hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#0f1d18}
+input[readonly]{color:var(--acc);font-weight:600}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:6px}button:hover{background:var(--card2)}
+button.p{background:var(--acc);color:#1a1303;border-color:var(--acc);font-weight:700}button.d{color:var(--warn)}
+#app{display:flex;min-height:100vh}
+aside{width:210px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
+.logo{font-size:18px;font-weight:800;letter-spacing:-.01em;padding:0 8px}.logo i{color:var(--acc);font-style:normal}
+#nav{display:flex;flex-direction:column;gap:2px;flex:1}
+#nav button{text-align:left;border:0;background:none;padding:10px;border-radius:6px;color:var(--mut)}
+#nav button.on{background:var(--card);color:var(--ink);box-shadow:inset 3px 0 var(--acc);font-weight:600}
+.who{font-size:12px;color:var(--mut);padding:0 8px;word-break:break-all}.who button{margin-top:8px;width:100%}
+main{flex:1;min-width:0;padding:22px;max-width:1000px}
+h1{font-size:22px;margin:0 0 14px;letter-spacing:-.01em}h2{font-size:15px;margin:22px 0 8px;color:var(--mut);font-weight:600}
+h3{grid-column:1/-1;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--acc)}
+.bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.bar input{flex:1 1 180px}.bar select{width:auto}
+.m{color:var(--mut);font-size:13px}ul{list-style:none;margin:0;padding:0}
+.rows li{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer}
+.rows li:hover{border-color:var(--acc)}.rows li.empty{cursor:default;color:var(--mut);justify-content:center;padding:28px;text-align:center}
+.rows .m{display:block}.r{display:flex;flex-direction:column;gap:4px;align-items:flex-end;text-align:right}
+.cd{color:var(--acc);font-size:12px;font-weight:600;margin-left:8px}
+.st{border:1px solid var(--line);padding:1px 9px;border-radius:99px;font-size:12px;color:var(--mut)}
+.s-active,.s-accepted,.s-paid,.s-delivered{color:var(--ok);border-color:var(--ok)}
+.s-pilot,.s-quoted,.s-visited,.s-dispatched,.s-quarantine{color:var(--acc);border-color:var(--acc)}
+.s-rejected,.s-disputed,.s-lost,.s-unpaid{color:var(--warn);border-color:var(--warn)}
+.u{font-style:normal;font-size:12px;color:var(--warn);margin-left:8px}.late{color:var(--warn);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hero{grid-column:span 3;border-left:4px solid var(--acc);background:linear-gradient(90deg,#2a2410,var(--card))}.hero b{font-size:44px;color:var(--acc)}
+dialog{width:min(640px,100%);border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:18px;max-height:94vh}
+dialog::backdrop{background:#000a}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.chk{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-size:14px}.chk input{width:auto}
+.acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.sp{flex:1}.sum{background:var(--card);border-radius:8px;padding:8px 12px;margin:0 0 4px;color:var(--acc);font-size:13px}
+#login{max-width:340px;margin:12vh auto;padding:16px}#lerr{color:var(--warn);min-height:22px}
+#alist li{padding:8px 0;border-top:1px solid var(--line)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#1a1303;font-weight:600;padding:9px 16px;border-radius:6px}
+@media(max-width:760px){#app{flex-direction:column}aside{width:auto;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px;position:sticky;z-index:5}
+#nav{flex-direction:row}#nav button{white-space:nowrap}.logo,.who span{display:none}.who{padding:0}.who button{margin:0;width:auto}
+.g{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.hero{grid-column:span 2}main{padding:14px}}
+</style></head><body>
+<main id="login" hidden><h1>GreenLoop</h1><p class="m">Sign in with the account your admin created for you.</p>
+<form id="lf"><label for="em">Email</label><input id="em" type="email" required autocomplete="username">
+<label for="pw">Password</label><input id="pw" type="password" required autocomplete="current-password">
+<p id="lerr" role="alert"></p><button class="p" style="width:100%">Sign in</button></form></main>
+<div id="app" hidden><aside><div class="logo">Green<i>Loop</i></div><nav id="nav"></nav><div class="who"><span id="me"></span><button id="out">Sign out</button></div></aside>
+<main><h1 id="h"></h1><div class="bar" id="tools"><input id="q" type="search" placeholder="Search anything" aria-label="Search">
+<select id="sf" aria-label="Filter by status"></select><button class="p" id="add"></button><button id="exp">Export CSV</button></div><div id="view"></div></main></div>
+<dialog id="dlg"><form id="rf"><h1 id="dt"></h1><p class="sum" id="sum" hidden></p><div class="g" id="fields"></div>
+<div class="acts"><button class="p">Save</button><button type="button" id="cancel">Close</button><a id="phone" hidden></a><span class="sp"></span><button type="button" class="d" id="del" hidden>Delete</button></div></form>
+<section id="act" hidden><h2>Activity</h2><form id="nf" style="display:flex;gap:8px"><input id="nt" placeholder="Add a note, e.g. called, will send quote" required><button>Add note</button></form><ul id="alist"></ul></section></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='https://edpaceyzarhqruyackpc.supabase.co', SUPABASE_KEY='sb_publishable_dIfj7gJurftFkL-YqSRo8g_mb6sQmT4';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10),inr=n=>'₹'+Math.round(n).toLocaleString('en-IN'),kg=n=>Math.round(n).toLocaleString('en-IN')+' kg';
+const ST=['new','contacted','visited','quoted','pilot','active','lost'],DS=['planned','dispatched','delivered','paid','disputed'],QC=['pending','accepted','rejected','quarantine'];
+const LEAD=['status','Status','s',ST],PIPE=['## Pipeline',['status','Status','s',ST],['next_followup','Next follow-up','d'],['lead_source','Lead source','t'],['verified','I have confirmed these details myself','b'],['notes','Notes','a']];
+const SF=[['#','Identity'],['code','Supplier ID','c'],['name','Business name','t'],['business_type','Business type','s',['','Hotel','Restaurant','Snack or sweet unit','Caterer','Institution','Bakery','Other']],['contact_person','Contact person','t'],['phone','Phone','p'],['email','Email','e'],
+['#','Location'],['address','Address','t'],['area','Town or area','t'],['district','District','t'],['pincode','Pincode','t'],
+['#','Compliance'],['gstin','GSTIN','t'],['fssai_no','FSSAI number','t'],
+['#','Collection terms'],['pickup_frequency','Pickup frequency','s',['','Daily','Alternate days','Weekly','Fortnightly','On call']],['containers_given','Containers given','n'],['agreed_rate','Agreed price (₹/kg)','n'],['est_litres_month','Litres per month (estimate)','n'],['payment_terms','Payment terms','t'],['bank_upi','UPI or bank details','t'],['current_disposal','Who buys their oil now, and at what price?','t'],
+['#','Pipeline'],['status','Status','s',ST],['next_followup','Next follow-up','d'],['lead_source','Lead source','t'],['verified','I have confirmed these details myself','b'],['notes','Notes','a']];
+const BF=[['#','Identity'],['code','Buyer ID','c'],['name','Company name','t'],['contact_person','Contact person','t'],['phone','Phone','p'],['email','Email','e'],
+['#','Location and compliance'],['address','Address','t'],['area','Town or area','t'],['district','District','t'],['gstin','GSTIN','t'],['ruco_status','RUCO listing status','t'],
+['#','Buying terms'],['accepts_raw','Accepts raw UCO?','s',['Unknown','Yes, raw UCO','Only filtered or pre-treated']],['min_lot_kg','Minimum lot (kg)','n'],['agreed_rate','Quoted price (₹/kg)','n'],['payment_terms','Payment terms','t'],['spec_notes','Quality specification (moisture, impurities, FFA)','a'],
+['#','Pipeline'],['status','Status','s',ST],['next_followup','Next follow-up','d'],['lead_source','Lead source','t'],['verified','I have confirmed these details myself','b'],['notes','Notes','a']];
+const CF=[['#','Source'],['code','Batch ID','c'],['supplier_id','Supplier','r','supplier'],['collected_on','Collection date','d'],['collected_by','Collected by','t'],['vehicle_no','Vehicle number','t'],
+['#','Weighment and price'],['gross_kg','Gross weight (kg)','n'],['tare_kg','Tare weight (kg)','n'],['containers','Containers','n'],['price_per_kg','Price paid (₹/kg)','n'],
+['#','Quality check'],['moisture_pct','Moisture (%)','n'],['impurities_pct','Impurities (%)','n'],['ffa_pct','FFA (%)','n'],['appearance','Appearance and smell','t'],['qc_status','Result','s',QC],['rejected_kg','Rejected quantity (kg)','n'],
+['#','Payment to supplier'],['paid','Paid','b'],['paid_on','Paid on','d'],['payment_mode','Payment mode','s',['','Cash','UPI','Bank transfer']],
+['#','Dispatch'],['dispatch_id','Included in dispatch','x'],['notes','Notes','a']];
+const DF=[['#','Shipment'],['code','Dispatch ID','c'],['buyer_id','Buyer','r','buyer'],['dispatched_on','Dispatch date','d'],['vehicle_no','Vehicle number','t'],['driver','Driver','t'],
+['#','Quantity and price'],['sent_kg','Sent (kg)','n'],['accepted_kg','Accepted by buyer (kg)','n'],['rate_per_kg','Rate (₹/kg)','n'],['invoice_no','Invoice number','t'],
+['#','Status and payment'],['status','Status','s',DS],['payment_due','Payment due','d'],['received_on','Payment received on','d'],['notes','Notes','a']];
+const E={dash:{n:'Dashboard'},suppliers:{n:'Suppliers',t:'leads',kind:'supplier',add:'Add supplier',f:SF,sf:ST},buyers:{n:'Buyers',t:'leads',kind:'buyer',add:'Add buyer',f:BF,sf:ST},
+batches:{n:'Collections',t:'batches',add:'Record collection',f:CF,sf:QC},dispatches:{n:'Dispatches',t:'dispatches',add:'Record dispatch',f:DF,sf:DS}};
+const sk={batches:'qc_status'};let D={leads:[],batches:[],dispatches:[],activity:[]},tab='dash',me=null,cur=null;
+const nm=id=>(D.leads.find(x=>x.id===id)||{}).name||'No supplier',cdOf=id=>(D.leads.find(x=>x.id===id)||{}).code||'';
+const sum=(a,f)=>a.reduce((x,y)=>x+(+f(y)||0),0);
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,3000)}
+function show(v){$('#login').hidden=v!=='login';$('#app').hidden=v!=='app'}
+async function init(){if(SUPABASE_KEY.startsWith('PASTE')){show('login');$('#lerr').textContent='Setup incomplete: add your Supabase key at the top of index.html.';return}
+ const{data:{session}}=await sb.auth.getSession();session?start(session.user):show('login')}
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';const{data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});error?$('#lerr').textContent='Wrong email or password.':start(data.user)};
+async function start(u){const{data}=await sb.from('profiles').select('role').eq('id',u.id).maybeSingle();
+ if(!data){await sb.auth.signOut();show('login');$('#lerr').textContent='This account has no access. Ask your admin to invite you.';return}
+ me={email:u.email,role:data.role};$('#me').textContent=u.email;show('app');
+ $('#nav').innerHTML=Object.keys(E).map(k=>`<button data-e="${k}">${E[k].n}</button>`).join('');
+ $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.e;$('#q').value='';render()}};load()}
+$('#out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+async function load(){const r=await Promise.all(['leads','batches','dispatches'].map(t=>sb.from(t).select('*').order('created_at',{ascending:false}).limit(5000)));
+ const er=r.find(x=>x.error);if(er)return toast(er.error.message+' (did you run upgrade.sql?)');
+ D.leads=r[0].data;D.batches=r[1].data;D.dispatches=r[2].data;render()}
+const chip=v=>`<span class="st s-${esc(v)}">${esc(v)}</span>`;
+function R(k,r){const t=today();
+ if(k==='batches')return{t:`${esc(nm(r.supplier_id))}<span class="cd">${esc(r.code)}</span>`,s:`${r.collected_on||''}, ${kg(+r.net_kg)}, ${inr(+r.amount)}`,c:chip(r.qc_status)+(r.paid?chip('paid'):chip('unpaid'))};
+ if(k==='dispatches')return{t:`${esc(nm(r.buyer_id))}<span class="cd">${esc(r.code)}</span>`,s:`${r.dispatched_on||''}, ${kg(+(r.accepted_kg??r.sent_kg)||0)}, ${inr(+r.amount)}`,c:chip(r.status)};
+ return{t:`${esc(r.name)}<span class="cd">${esc(r.code)}</span>${r.verified?'':'<i class="u">unverified</i>'}`,s:esc([r.contact_person,r.area,r.phone].filter(Boolean).join(', ')),c:chip(r.status)+(r.next_followup?`<span class="m ${r.next_followup<t?'late':''}">${r.next_followup}</span>`:'')}}
+const li=(k,r)=>{const x=R(k,r);return`<li data-e="${k}" data-id="${r.id}"><div><b>${x.t}</b><span class="m">${x.s}</span></div><div class="r">${x.c}</div></li>`};
+const rowsOf=k=>{const e=E[k];return D[e.t].filter(r=>!e.kind||r.kind===e.kind)};
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.e===tab));
+ const e=E[tab];$('#h').textContent=e.n;$('#tools').hidden=tab==='dash';if(tab==='dash')return dash();
+ $('#add').textContent=e.add;const cv=$('#sf').value;$('#sf').innerHTML='<option value="">All statuses</option>'+e.sf.map(s=>`<option ${s===cv?'selected':''}>${s}</option>`).join('');
+ const q=$('#q').value.toLowerCase(),f=$('#sf').value,fk=sk[e.t]||'status';
+ const r=rowsOf(tab).filter(x=>(!f||x[fk]===f)&&(!q||(JSON.stringify(x)+nm(x.supplier_id)+nm(x.buyer_id)).toLowerCase().includes(q)));
+ $('#view').innerHTML=`<p class="m">${r.length} ${r.length===1?'record':'records'}</p><ul class="rows">${r.length?r.map(x=>li(tab,x)).join(''):`<li class="empty">Nothing here yet. Use “${e.add}” to start.</li>`}</ul>`}
+function dash(){const m=today().slice(0,7),B=D.batches,tb=B.filter(b=>(b.collected_on||'').startsWith(m)),t=today();
+ const inKg=sum(tb,b=>b.net_kg),rej=sum(tb,b=>b.rejected_kg),stock=sum(B.filter(b=>b.qc_status==='accepted'&&!b.dispatch_id),b=>b.net_kg-b.rejected_kg);
+ const due=D.leads.filter(l=>l.next_followup&&l.next_followup<=t&&l.status!=='lost').sort((a,b)=>a.next_followup.localeCompare(b.next_followup));
+ const T=(l,v)=>`<div class="tile"><span class="m">${l}</span><b>${v}</b></div>`;
+ $('#view').innerHTML=`<div class="tiles"><div class="tile hero"><span class="m">Stock on hand (accepted, not yet dispatched)</span><b>${kg(stock)}</b></div>
+ ${T('Collected this month',kg(inKg))}${T('Rejected this month',inKg?(rej/inKg*100).toFixed(1)+'%':'None yet')}${T('Average buy price',inKg?'₹'+(sum(tb,b=>b.amount)/inKg).toFixed(1)+'/kg':'None yet')}
+ ${T('Active suppliers',D.leads.filter(l=>l.kind==='supplier'&&l.status==='active').length)}${T('Owed to suppliers',inr(sum(B.filter(b=>!b.paid),b=>b.amount)))}${T('Owed by buyers',inr(sum(D.dispatches.filter(d=>d.status!=='paid'),d=>d.amount)))}</div>
+ <h2>Follow-ups due (${due.length})</h2><ul class="rows">${due.slice(0,8).map(l=>li(l.kind==='buyer'?'buyers':'suppliers',l)).join('')||'<li class="empty">Nothing due. Set a follow-up date on a lead and it shows here.</li>'}</ul>
+ <h2>Latest collections</h2><ul class="rows">${B.slice(0,5).map(b=>li('batches',b)).join('')||'<li class="empty">No collections recorded yet.</li>'}</ul>`}
+$('#view').onclick=e=>{const l=e.target.closest('li[data-id]');if(l){tab=l.dataset.e;render();openRec(l.dataset.id)}};
+$('#q').oninput=render;$('#sf').onchange=render;$('#add').onclick=()=>openRec(null);$('#cancel').onclick=()=>$('#dlg').close();
+const sel=(id,ph,rows)=>`<select id="${id}" ${id==='f_supplier_id'||id==='f_buyer_id'?'required':''}><option value="">${ph}</option>${rows.map(x=>`<option value="${x.id}">${esc(x.code+' '+(x.name||nm(x.buyer_id)))}</option>`).join('')}</select>`;
+function fld([k,l,t,o]){if(k==='#')return`<h3>${l}</h3>`;const id='f_'+k;let c;
+ if(t==='s')c=`<select id="${id}">${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
+ else if(t==='a')return`<div style="grid-column:1/-1"><label for="${id}">${l}</label><textarea id="${id}" rows="3"></textarea></div>`;
+ else if(t==='b')return`<label class="chk"><input id="${id}" type="checkbox"> ${l}</label>`;
+ else if(t==='r')c=sel(id,'Choose…',D.leads.filter(x=>x.kind===o).sort((a,b)=>a.name.localeCompare(b.name)));
+ else if(t==='x')c=sel(id,'Not dispatched',D.dispatches);
+ else c=`<input id="${id}" type="${{n:'number',d:'date',t:'text',p:'tel',e:'email',c:'text'}[t]}" ${t==='n'?'step="any" min="0"':''} ${t==='c'?'readonly placeholder="Assigned automatically"':''} ${k==='name'?'required':''}>`;
+ return`<div><label for="${id}">${l}</label>${c}</div>`}
+async function openRec(id){const e=E[tab];cur=id?D[e.t].find(x=>x.id===id):null;$('#fields').innerHTML=e.f.map(fld).join('');
+ const def={status:tab==='dispatches'?'planned':'new',qc_status:'pending',collected_on:today(),dispatched_on:today()};
+ e.f.forEach(([k,,t])=>{if(k==='#')return;const el=$('#f_'+k),v=cur?cur[k]:def[k];t==='b'?el.checked=!!v:el.value=v??''});
+ if(!cur){const m={supplier_id:'price_per_kg',buyer_id:'rate_per_kg'};Object.keys(m).forEach(k=>{const el=$('#f_'+k);if(el)el.onchange=()=>{const l=D.leads.find(x=>x.id===el.value);if(l&&l.agreed_rate&&!$('#f_'+m[k]).value)$('#f_'+m[k]).value=l.agreed_rate}})}
+ $('#dt').textContent=(cur?'Edit ':'New ')+e.n.toLowerCase().replace(/s$/,'').replace('collection','collection');
+ const sm=$('#sum');sm.hidden=!(cur&&e.t==='leads');
+ if(!sm.hidden){if(cur.kind==='supplier'){const b=D.batches.filter(x=>x.supplier_id===cur.id);sm.textContent=`${b.length} collections, ${kg(sum(b,x=>x.net_kg))} total, ${inr(sum(b.filter(x=>!x.paid),x=>x.amount))} unpaid to this supplier`}
+  else{const d=D.dispatches.filter(x=>x.buyer_id===cur.id);sm.textContent=`${d.length} dispatches, ${kg(sum(d,x=>x.sent_kg))} sent, ${inr(sum(d.filter(x=>x.status!=='paid'),x=>x.amount))} still to receive`}}
+ $('#del').hidden=!(cur&&me.role==='admin');$('#act').hidden=!(cur&&e.t==='leads');
+ const p=$('#phone');p.hidden=!(cur&&cur.phone);if(cur&&cur.phone){p.href='tel:'+cur.phone.replace(/\s/g,'');p.textContent='Call '+cur.phone}
+ $('#dlg').showModal();if(cur&&e.t==='leads')loadAct()}
+async function loadAct(){const{data}=await sb.from('activity').select('*').eq('lead_id',cur.id).order('created_at',{ascending:false});
+ $('#alist').innerHTML=(data||[]).map(a=>`<li><span class="m">${new Date(a.created_at).toLocaleString()}, ${esc(a.by_email)}</span><br>${esc(a.note)}</li>`).join('')||'<li class="m">No notes yet.</li>'}
+const note=(id,n)=>sb.from('activity').insert({lead_id:id,note:n,by_email:me.email});
+$('#rf').onsubmit=async ev=>{ev.preventDefault();const e=E[tab],o={};
+ e.f.forEach(([k,,t])=>{if(k==='#'||t==='c')return;const el=$('#f_'+k);if(t==='b')o[k]=el.checked;else{const v=el.value.trim();o[k]=v===''?null:(t==='n'?Number(v):v)}});
+ if(e.t==='leads'){o.kind=e.kind;o.updated_at=new Date().toISOString()}
+ if(e.t==='batches'&&o.paid&&!o.paid_on)o.paid_on=today();
+ let err;if(cur){err=(await sb.from(e.t).update(o).eq('id',cur.id)).error;if(!err&&e.t==='leads'&&o.status!==cur.status)await note(cur.id,`Status changed: ${cur.status} to ${o.status}`)}
+ else{o.created_by=me.email;const r=await sb.from(e.t).insert(o).select().single();err=r.error;if(!err&&e.t==='leads')await note(r.data.id,'Record created')}
+ if(err)return toast(err.message);$('#dlg').close();toast('Saved');load()};
+$('#nf').onsubmit=async ev=>{ev.preventDefault();const{error}=await note(cur.id,$('#nt').value.trim());if(error)return toast(error.message);$('#nt').value='';loadAct()};
+$('#del').onclick=async()=>{if(!confirm('Delete this record? This cannot be undone.'))return;const{error}=await sb.from(E[tab].t).delete().eq('id',cur.id);if(error)return toast(error.message);$('#dlg').close();toast('Deleted');load()};
+$('#exp').onclick=()=>{const r=rowsOf(tab);if(!r.length)return toast('Nothing to export');const c=Object.keys(r[0]),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[c.join(',')].concat(r.map(x=>c.map(k=>q(x[k])).join(','))).join('\n')],{type:'text/csv'}));a.download=`greenloop-${tab}-${today()}.csv`;a.click()};
+init();
+</script></body></html>
