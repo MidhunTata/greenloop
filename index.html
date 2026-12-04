@@ -40,9 +40,10 @@ dialog::backdrop{background:#000a}label{display:block;font-size:13px;color:var(-
 #login{max-width:340px;margin:12vh auto;padding:16px}#lerr{color:var(--warn);min-height:22px}
 #alist li{padding:8px 0;border-top:1px solid var(--line)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#1a1303;font-weight:600;padding:9px 16px;border-radius:6px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pie{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px}.pie ul{flex:1;min-width:140px;font-size:13px}.pie li{margin:4px 0}.pie i,.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.lg{font-size:12px;color:var(--mut);margin-top:4px}.lg i+i{margin-left:12px}
 @media(max-width:760px){#app{flex-direction:column}aside{width:auto;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px;position:sticky;z-index:5}
 #nav{flex-direction:row}#nav button{white-space:nowrap}.logo,.who span{display:none}.who{padding:0}.who button{margin:0;width:auto}
-.g{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.hero{grid-column:span 2}main{padding:14px}}
+.g{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.charts{grid-template-columns:1fr}.hero{grid-column:span 2}main{padding:14px}}
 </style></head><body>
 <main id="login" hidden><h1>GreenLoop</h1><p class="m">Sign in with the account your admin created for you.</p>
 <form id="lf"><label for="em">Email</label><input id="em" type="email" required autocomplete="username">
@@ -56,8 +57,8 @@ dialog::backdrop{background:#000a}label{display:block;font-size:13px;color:var(-
 <section id="act" hidden><h2>Activity</h2><form id="nf" style="display:flex;gap:8px"><input id="nt" placeholder="Add a note, e.g. called, will send quote" required><button>Add note</button></form><ul id="alist"></ul></section></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
-const SUPABASE_URL='https://edpaceyzarhqruyackpc.supabase.co', SUPABASE_KEY='sb_publishable_dIfj7gJurftFkL-YqSRo8g_mb6sQmT4';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toISOString().slice(0,10),inr=n=>'₹'+Math.round(n).toLocaleString('en-IN'),kg=n=>Math.round(n).toLocaleString('en-IN')+' kg';
@@ -99,9 +100,20 @@ $('#out').onclick=async()=>{await sb.auth.signOut();location.reload()};
 async function load(){const r=await Promise.all(['leads','batches','dispatches'].map(t=>sb.from(t).select('*').order('created_at',{ascending:false}).limit(5000)));
  const er=r.find(x=>x.error);if(er)return toast(er.error.message+' (did you run upgrade.sql?)');
  D.leads=r[0].data;D.batches=r[1].data;D.dispatches=r[2].data;render()}
+const COL=['#e6a82e','#5cc596','#6aa9e0','#c58be0','#f08a72','#8fa698'];
+function pie(a){const tot=sum(a,i=>i.v);if(!tot)return'<p class="m">No data yet. Record a collection with weights.</p>';let g=-Math.PI/2,p='';
+ const X=n=>(60+55*Math.cos(n)).toFixed(2),Y=n=>(60+55*Math.sin(n)).toFixed(2);
+ a.forEach((it,i)=>{const f=it.v/tot,e=g+f*2*Math.PI;p+=f>=.999?`<circle cx="60" cy="60" r="55" fill="${COL[i]}"/>`:`<path d="M60 60L${X(g)} ${Y(g)}A55 55 0 ${f>.5?1:0} 1 ${X(e)} ${Y(e)}Z" fill="${COL[i]}"/>`;g=e});
+ return`<div class="pie"><svg viewBox="0 0 120 120" width="150" height="150" role="img" aria-label="Share of collected oil by supplier">${p}<circle cx="60" cy="60" r="28" fill="#162620"/></svg><ul>${a.map((it,i)=>`<li><i style="background:${COL[i]}"></i>${esc(it.l)} <span class="m">${kg(it.v)}, ${Math.round(it.v/tot*100)}%</span></li>`).join('')}</ul></div>`}
+function bySup(){const m={};D.batches.forEach(b=>m[b.supplier_id]=(m[b.supplier_id]||0)+(+b.net_kg||0));const a=Object.entries(m).map(([k,v])=>({l:nm(k),v})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v);const o=sum(a.slice(5),x=>x.v);return a.slice(0,5).concat(o?[{l:'Others',v:o}]:[])}
+function bars(){const ms=[],n=new Date();for(let i=5;i>=0;i--){const x=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}
+ const c=ms.map(m=>sum(D.batches.filter(b=>(b.collected_on||'').startsWith(m)),b=>b.net_kg)),s=ms.map(m=>sum(D.dispatches.filter(d=>(d.dispatched_on||'').startsWith(m)),d=>d.sent_kg)),mx=Math.max(1,...c,...s);
+ if(!sum(c,x=>x)&&!sum(s,x=>x))return'<p class="m">No data yet. Record collections and dispatches with weights.</p>';
+ const B=(v,x,col)=>{const h=v/mx*100;return`<rect x="${x}" y="${120-h}" width="17" height="${h}" rx="2" fill="${col}"/>${v?`<text x="${x+8.5}" y="${116-h}" text-anchor="middle" font-size="9" fill="#8fa698">${Math.round(v)}</text>`:''}`};
+ return`<svg viewBox="0 0 360 140" width="100%" role="img" aria-label="Oil collected and dispatched per month, in kilograms">${ms.map((m,i)=>`${B(c[i],14+i*58,COL[0])}${B(s[i],32+i*58,COL[1])}<text x="${32+i*58}" y="134" text-anchor="middle" font-size="10" fill="#8fa698">${new Date(m+'-01').toLocaleString('en',{month:'short'})}</text>`).join('')}<line x1="8" x2="356" y1="120" y2="120" stroke="#27423a"/></svg><div class="lg"><i style="background:${COL[0]}"></i>Collected<i style="background:${COL[1]}"></i>Dispatched</div>`}
 const chip=v=>`<span class="st s-${esc(v)}">${esc(v)}</span>`;
 function R(k,r){const t=today();
- if(k==='batches')return{t:`${esc(nm(r.supplier_id))}<span class="cd">${esc(r.code)}</span>`,s:`${r.collected_on||''}, ${kg(+r.net_kg)}, ${inr(+r.amount)}`,c:chip(r.qc_status)+(r.paid?chip('paid'):chip('unpaid'))};
+ if(k==='batches')return{t:`${esc(nm(r.supplier_id))}<span class="cd">${esc(r.code)}</span>`,s:`${r.collected_on||''}, ${+r.net_kg?kg(+r.net_kg):'no weight entered'}, ${inr(+r.amount)}`,c:chip(r.qc_status)+(r.paid?chip('paid'):chip('unpaid'))};
  if(k==='dispatches')return{t:`${esc(nm(r.buyer_id))}<span class="cd">${esc(r.code)}</span>`,s:`${r.dispatched_on||''}, ${kg(+(r.accepted_kg??r.sent_kg)||0)}, ${inr(+r.amount)}`,c:chip(r.status)};
  return{t:`${esc(r.name)}<span class="cd">${esc(r.code)}</span>${r.verified?'':'<i class="u">unverified</i>'}`,s:esc([r.contact_person,r.area,r.phone].filter(Boolean).join(', ')),c:chip(r.status)+(r.next_followup?`<span class="m ${r.next_followup<t?'late':''}">${r.next_followup}</span>`:'')}}
 const li=(k,r)=>{const x=R(k,r);return`<li data-e="${k}" data-id="${r.id}"><div><b>${x.t}</b><span class="m">${x.s}</span></div><div class="r">${x.c}</div></li>`};
@@ -118,7 +130,9 @@ function dash(){const m=today().slice(0,7),B=D.batches,tb=B.filter(b=>(b.collect
  const T=(l,v)=>`<div class="tile"><span class="m">${l}</span><b>${v}</b></div>`;
  $('#view').innerHTML=`<div class="tiles"><div class="tile hero"><span class="m">Stock on hand (accepted, not yet dispatched)</span><b>${kg(stock)}</b></div>
  ${T('Collected this month',kg(inKg))}${T('Rejected this month',inKg?(rej/inKg*100).toFixed(1)+'%':'None yet')}${T('Average buy price',inKg?'₹'+(sum(tb,b=>b.amount)/inKg).toFixed(1)+'/kg':'None yet')}
+ ${T('Dispatched this month',kg(sum(D.dispatches.filter(d=>(d.dispatched_on||'').startsWith(m)),d=>d.sent_kg)))}${T('Sales this month',inr(sum(D.dispatches.filter(d=>(d.dispatched_on||'').startsWith(m)),d=>d.amount)))}${T('QC checks pending',B.filter(b=>b.qc_status==='pending').length)}
  ${T('Active suppliers',D.leads.filter(l=>l.kind==='supplier'&&l.status==='active').length)}${T('Owed to suppliers',inr(sum(B.filter(b=>!b.paid),b=>b.amount)))}${T('Owed by buyers',inr(sum(D.dispatches.filter(d=>d.status!=='paid'),d=>d.amount)))}</div>
+ <div class="charts"><div class="tile"><span class="m">Collected vs dispatched, last 6 months (kg)</span>${bars()}</div><div class="tile"><span class="m">Collected oil by supplier</span>${pie(bySup())}</div></div>
  <h2>Follow-ups due (${due.length})</h2><ul class="rows">${due.slice(0,8).map(l=>li(l.kind==='buyer'?'buyers':'suppliers',l)).join('')||'<li class="empty">Nothing due. Set a follow-up date on a lead and it shows here.</li>'}</ul>
  <h2>Latest collections</h2><ul class="rows">${B.slice(0,5).map(b=>li('batches',b)).join('')||'<li class="empty">No collections recorded yet.</li>'}</ul>`}
 $('#view').onclick=e=>{const l=e.target.closest('li[data-id]');if(l){tab=l.dataset.e;render();openRec(l.dataset.id)}};
